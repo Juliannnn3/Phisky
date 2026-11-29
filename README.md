@@ -1,2 +1,1 @@
-# no-se-por-ahora-
-no se
+Phisky es un programa que permite destripar enlaces o URLs, correos, o métodos de phishing, mediante el análisis y clasificación por niveles (Alto, Medio y Bajo nivel de riesgo). Proporciona sugerencias y guía de como distinguir intentos de robo de información confidencial.

@@ -1,0 +1,124 @@
+package edu.cun.phishing.analyzer;
+
+import edu.cun.phishing.model.AnalysisResult;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+@Service
+public class UrlAnalyzer {
+
+    public AnalysisResult analyze(String input) {
+
+        if (input == null || input.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Debes introducir una URL."
+            );
+        }
+
+        String url = input.trim();
+
+        if (!url.matches("(?i)^https?://.*")) {
+            url = "https://" + url;
+        }
+
+        URI uri;
+
+        try {
+            uri = URI.create(url);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("URL inválida.");
+        }
+
+        String host = uri.getHost();
+
+        if (host == null || host.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Dominio no válido."
+            );
+        }
+
+        host = host.toLowerCase(Locale.ROOT);
+
+        int score = 0;
+        List<String> indicators = new ArrayList<>();
+
+        // 1. Comprobar HTTP.
+        if ("http".equalsIgnoreCase(uri.getScheme())) {
+            score += 15;
+            indicators.add("Utiliza HTTP sin cifrado.");
+        }
+
+        // 2. Detectar direcciones IPv4.
+        if (host.matches(
+                "^(?:\\d{1,3}\\.){3}\\d{1,3}$"
+        )) {
+            score += 30;
+            indicators.add("Utiliza una dirección IP.");
+        }
+
+        // 3. Detectar el carácter @ en la autoridad.
+        if (uri.getRawAuthority() != null
+                && uri.getRawAuthority().contains("@")) {
+            score += 30;
+            indicators.add(
+                    "Contiene un carácter @ en la autoridad."
+            );
+        }
+
+        // 4. Analizar longitud.
+        if (url.length() > 100) {
+            score += 10;
+            indicators.add("La URL es demasiado larga.");
+        }
+
+        // 5. Analizar subdominios.
+        String[] parts = host.split("\\.");
+
+        if (parts.length > 3) {
+            score += 15;
+            indicators.add("Contiene varios subdominios.");
+        }
+
+        // 6. Buscar palabras sospechosas.
+        String[] suspiciousWords = {
+                "login", "verify", "account",
+                "secure", "update", "password"
+        };
+
+        for (String word : suspiciousWords) {
+
+            if (url.toLowerCase(Locale.ROOT).contains(word)) {
+                score += 10;
+
+                indicators.add(
+                        "Contiene una palabra sensible: " + word
+                );
+
+                break;
+            }
+        }
+
+        score = Math.min(score, 100);
+
+        String riskLevel;
+
+        if (score >= 60) {
+            riskLevel = "ALTO";
+        } else if (score >= 30) {
+            riskLevel = "MEDIO";
+        } else {
+            riskLevel = "BAJO";
+        }
+
+        return new AnalysisResult(
+                url,
+                score,
+                riskLevel,
+                List.copyOf(indicators)
+        );
+    }
+}

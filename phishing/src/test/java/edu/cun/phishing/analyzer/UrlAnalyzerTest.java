@@ -140,4 +140,60 @@ class UrlAnalyzerTest {
         assertEquals(65, result.score());
         assertEquals("ALTO", result.riskLevel());
     }
+
+    // Pruebas de suplantacion de marcas.
+
+    @Test
+    void acceptsOfficialBrandDomains() {
+        assertEquals(0, analyzer.analyze(
+                "https://google.com"
+        ).score());
+
+        assertEquals(0, analyzer.analyze(
+                "https://accounts.google.com"
+        ).score());
+    }
+
+    @Test
+    void detectsBrandImpersonation() {
+        AnalysisResult result = analyzer.analyze(
+                "https://google-login.example"
+        );
+
+        assertEquals(45, result.score());
+        assertEquals("MEDIO", result.riskLevel());
+    }
+
+    @Test
+    void detectsMisleadingDomainSuffix() {
+        assertEquals(35, analyzer.analyze(
+                "https://google.com.example"
+        ).score());
+    }
+
+    @Test
+    void ignoresBrandInPath() {
+        assertEquals(0, analyzer.analyze(
+                "https://example.com/google"
+        ).score());
+    }
+
+    @Test
+    void limitsMultipleBrandPenalty() {
+        assertEquals(35, analyzer.analyze(
+                "https://google-paypal.example"
+        ).score());
+    }
+
+    @Test
+    void detectsBancolombiaImpersonation() {
+        assertEquals(0, analyzer.analyze(
+                "https://www.bancolombia.com"
+        ).score());
+
+        assertEquals(45, analyzer.analyze(
+                "https://bancolombia-verify.example"
+        ).score());
+    }
+
 }

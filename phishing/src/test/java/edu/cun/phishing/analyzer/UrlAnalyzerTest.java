@@ -58,7 +58,7 @@ class UrlAnalyzerTest {
         AnalysisResult result =
                 analyzer.analyze("https://example.com/login/verify");
 
-        assertEquals(10, result.score());
+        assertEquals(20, result.score());
     }
 
     @Test
@@ -100,5 +100,44 @@ class UrlAnalyzerTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> analyzer.analyze("https://"));
+    }
+
+    // NUEVAS PRUEBAS - PHISKY v0.2.0
+
+    @Test
+    void limitsSuspiciousWordScore() {
+        AnalysisResult result = analyzer.analyze(
+                "https://example.com/login/verify/account/password"
+        );
+
+        assertEquals(30, result.score());
+    }
+
+    @Test
+    void ignoresRepeatedWords() {
+        AnalysisResult result = analyzer.analyze(
+                "https://example.com/login/login/login"
+        );
+
+        assertEquals(10, result.score());
+    }
+
+    @Test
+    void avoidsPartialWordMatches() {
+        AnalysisResult result = analyzer.analyze(
+                "https://example.com/accounting"
+        );
+
+        assertEquals(0, result.score());
+    }
+
+    @Test
+    void detectsIncompleteDomain() {
+        AnalysisResult result = analyzer.analyze(
+                "http://google/update/login/verify/account.com"
+        );
+
+        assertEquals(65, result.score());
+        assertEquals("ALTO", result.riskLevel());
     }
 }

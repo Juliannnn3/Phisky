@@ -87,23 +87,49 @@ public class UrlAnalyzer {
         }
 
 
-        // 6. Buscar palabras sospechosas.
+        // 6. Buscar multiples palabras sospechosas.
         String[] suspiciousWords = {
                 "login", "verify", "account",
                 "secure", "update", "password"
         };
 
+        List<String> tokens = List.of(
+                url.toLowerCase(Locale.ROOT)
+                        .split("[^a-z0-9]+")
+        );
+
+        List<String> detectedWords = new ArrayList<>();
+
         for (String word : suspiciousWords) {
-
-            if (url.toLowerCase(Locale.ROOT).contains(word)) {
-                score += 10;
-
-                indicators.add(
-                        "Contiene una palabra sensible: " + word
-                );
-
-                break;
+            if (tokens.contains(word)) {
+                detectedWords.add(word);
             }
+        }
+
+        if (!detectedWords.isEmpty()) {
+            int wordScore = Math.min(
+                    detectedWords.size() * 10, 30
+            );
+
+            score += wordScore;
+
+            indicators.add(
+                    "Palabras sensibles detectadas: "
+                    + String.join(", ", detectedWords)
+                    + " (+" + wordScore + " puntos)"
+            );
+        }
+
+        // 7. Detectar hosts sin dominio completo.
+        if (!isIpAddress
+                && !host.contains(":")
+                && parts.length == 1) {
+
+            score += 20;
+
+            indicators.add(
+                    "El host no contiene un dominio completo."
+            );
         }
 
         score = Math.min(score, 100);

@@ -1,0 +1,104 @@
+
+package edu.cun.phishing.analyzer;
+
+import edu.cun.phishing.model.AnalysisResult;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class UrlAnalyzerTest {
+
+    private final UrlAnalyzer analyzer = new UrlAnalyzer();
+
+    @Test
+    void detectsLowRisk() {
+        AnalysisResult result =
+                analyzer.analyze("https://example.com");
+
+        assertEquals(0, result.score());
+        assertEquals("BAJO", result.riskLevel());
+        assertTrue(result.indicators().isEmpty());
+    }
+
+    @Test
+    void addsHttpsAutomatically() {
+        AnalysisResult result =
+                analyzer.analyze("example.com");
+
+        assertEquals("https://example.com", result.url());
+    }
+
+    @Test
+    void detectsHttp() {
+        AnalysisResult result =
+                analyzer.analyze("http://example.com");
+
+        assertEquals(15, result.score());
+    }
+
+    @Test
+    void detectsIpAddress() {
+        AnalysisResult result =
+                analyzer.analyze("https://192.0.2.10");
+
+        assertEquals(30, result.score());
+        assertEquals("MEDIO", result.riskLevel());
+    }
+
+    @Test
+    void detectsAtSymbol() {
+        AnalysisResult result =
+                analyzer.analyze("https://example.com@other.example");
+
+        assertEquals(30, result.score());
+    }
+
+    @Test
+    void detectsSuspiciousWords() {
+        AnalysisResult result =
+                analyzer.analyze("https://example.com/login/verify");
+
+        assertEquals(10, result.score());
+    }
+
+    @Test
+    void detectsMultipleSubdomains() {
+        AnalysisResult result =
+                analyzer.analyze("https://a.b.c.example.com");
+
+        assertEquals(15, result.score());
+    }
+
+    @Test
+    void detectsLongUrl() {
+        AnalysisResult result =
+                analyzer.analyze(
+                        "https://example.com/" + "a".repeat(101)
+                );
+
+        assertEquals(10, result.score());
+    }
+
+    @Test
+    void detectsHighRisk() {
+        AnalysisResult result =
+                analyzer.analyze(
+                        "http://example.com@192.0.2.10/login"
+                );
+
+        assertEquals(85, result.score());
+        assertEquals("ALTO", result.riskLevel());
+    }
+
+    @Test
+    void rejectsInvalidInput() {
+        assertThrows(IllegalArgumentException.class,
+                () -> analyzer.analyze(""));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> analyzer.analyze(null));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> analyzer.analyze("https://"));
+    }
+}

@@ -52,13 +52,16 @@ public class UrlAnalyzer {
             indicators.add("Utiliza HTTP sin cifrado.");
         }
 
+        
         // 2. Detectar direcciones IPv4.
-        if (host.matches(
-                "^(?:\\d{1,3}\\.){3}\\d{1,3}$"
-        )) {
+        boolean isIpAddress = host.matches(
+        "^(?:\\d{1,3}\\.){3}\\d{1,3}$"
+        );
+        if (isIpAddress) {
             score += 30;
             indicators.add("Utiliza una dirección IP.");
         }
+
 
         // 3. Detectar el carácter @ en la autoridad.
         if (uri.getRawAuthority() != null
@@ -75,13 +78,14 @@ public class UrlAnalyzer {
             indicators.add("La URL es demasiado larga.");
         }
 
+        
         // 5. Analizar subdominios.
         String[] parts = host.split("\\.");
-
-        if (parts.length > 3) {
+        if (!isIpAddress && parts.length > 3) {
             score += 15;
             indicators.add("Contiene varios subdominios.");
         }
+
 
         // 6. Buscar palabras sospechosas.
         String[] suspiciousWords = {
@@ -122,3 +126,10 @@ public class UrlAnalyzer {
         );
     }
 }
+/*
+https://example.com Bajo 0
+http://example.com Bajo 15
+https://192.0.2.10 Medio 30
+http://192.0.2.10/login Medio 55
+http://example.com@192.0.2.10/login Alto 85
+*/
